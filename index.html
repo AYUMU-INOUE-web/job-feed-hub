@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      color: #222;
+    }
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    .card {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 0;
+      background: #fafafa;
+    }
+    .label { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+    .url { word-break: break-all; font-size: 13px; }
+    .muted { color: #666; font-size: 13px; margin-top: 8px; }
+    button {
+      padding: 12px 28px;
+      font-size: 16px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .result { margin-top: 12px; font-size: 14px; white-space: pre-wrap; }
+    .result.ok { color: #137333; }
+    .result.err { color: #c5221f; }
+  </style>
+</head>
+<body>
+  <h1>求人ボックス向けフィード管理</h1>
+  <p class="muted">スプレッドシートを編集した後、下の「反映する」ボタンを押すと公開XMLが更新されます。</p>
+
+  <div class="card">
+    <div class="label">公開XML URL</div>
+    <div class="url"><a href="<?= xmlUrl ?>" target="_blank"><?= xmlUrl ?></a></div>
+    <div class="muted">最終反映日時: <span id="updatedAt"><?= updatedAt ?></span></div>
+  </div>
+
+  <div class="card">
+    <button id="refreshBtn" onclick="onRefresh()">反映する</button>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    function onRefresh() {
+      var btn = document.getElementById('refreshBtn');
+      var out = document.getElementById('result');
+      btn.disabled = true;
+      out.textContent = '反映中...';
+      out.className = 'result';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          document.getElementById('updatedAt').textContent = res.updatedAt;
+          out.textContent = '反映が完了しました。\n'
+            + '出力件数: ' + res.jobCount + ' 件\n'
+            + 'XMLサイズ: ' + res.xmlLength + ' bytes';
+          out.className = 'result ok';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          out.textContent = 'エラー: ' + (err && err.message ? err.message : err);
+          out.className = 'result err';
+        })
+        .refreshFeed();
+    }
+  </script>
+</body>
+</html>
